@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscription</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='inscription.css') }}">
+</head>
+<body>
+    <div class="card registration-theme">
+        <h1>Inscription</h1>
+
+        {% if erreur %}
+            <p class="erreur">{{ erreur }}</p>
+        {% endif %}
+
+        <form method="POST" action="/inscription">
+            <input type="text" name="name" placeholder="Prénom" required />
+            <input type="text" name="last_name" placeholder="Nom" required />
+            <input type="email" name="email" placeholder="Email" required />
+            <input type="password" name="password" placeholder="Mot de passe" required />
+            <button type="submit">S'inscrire</button>
+        </form>
+
+        <p class="footer-note">Déjà un compte ? <a href="/login">Se connecter</a></p>
+    </div>
+</body>
+</html>

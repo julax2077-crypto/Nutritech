@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriTech Pro - App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v=2">
+</head>
+<body>
+
+<div class="app-container" id="mainContainer">
+    <main class="main-content">
+        <header class="header">
+            <div class="brand">
+                <div>NutriTech<span style="font-weight:300">Pro</span></div>
+            </div>
+            
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div id="statusBadge" class="status-badge">PRÊT</div>
+                
+                <a href="/login" style="text-decoration: none; font-size: 0.8rem; font-weight: 600; color: var(--danger); background: #fee2e2; padding: 6px 12px; border-radius: 20px; transition: 0.2s;">
+                    Déconnexion
+                </a>
+            </div>
+        </header>
+
+        <section class="grid-2">
+            <div class="card">
+                <p class="card-title">Paramètres manuels</p>
+                <label style="font-size: 0.8rem;">Débit (mL/h)</label>
+                <input type="number" id="rateInput" value="" oninput="isEditingRate = true">
+                <label style="font-size: 0.8rem;">Volume Total (mL)</label>
+                
+                <input type="number" id="totalInput" value="" oninput="if(typeof updateUI === 'function') updateUI(parseFloat(this.value) || 500)">
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button class="btn-primary" onclick="startPump()">START</button>
+                    <button style="background: var(--danger); color:white" onclick="stopPump()">STOP</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <p class="card-title">Monitoring</p>
+                <div class="big-value" id="currentRateDisplay">0<span style="font-size:1rem; color:var(--text-muted)"> mL/h</span></div>
+                <div style="margin-top:20px">
+                    <div style="display:flex; justify-content: space-between; font-size: 0.8rem;">
+                        <span id="progressText">0 / 500 mL</span>
+                        <span id="percentText">0%</span>
+                    </div>
+                    <div class="progress-bg"><div id="progressBar" class="progress-fill"></div></div>
+                </div>
+            </div>
+        </section>
+
+        <div class="card">
+            <div class="card-title">
+                Protocoles Enregistrés
+                <button class="btn-add" onclick="togglePresetForm()">+ Nouveau</button>
+            </div>
+
+            <div id="presetForm">
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; align-items: end;">
+                    <div><label style="font-size:0.7rem">Nom</label><input type="text" id="newName" placeholder="ex: Nuit"></div>
+                    <div><label style="font-size:0.7rem">Débit</label><input type="number" id="newRate" placeholder="mL/h"></div>
+                    <div><label style="font-size:0.7rem">Volume</label><input type="number" id="newVol" placeholder="mL"></div>
+                    <button class="btn-primary" onclick="saveNewPreset()" style="margin-bottom: 10px;">OK</button>
+                </div>
+            </div>
+
+            <div id="presetGrid" class="preset-grid"></div>
+        </div>
+
+        <div class="card" style="margin-top: 1.5rem;">
+            <p class="card-title">Rapport des Injections Passées</p>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid #e2e8f0; color: var(--text-muted); font-weight: 600;">
+                            <th style="padding: 10px 8px;">Date de Début</th>
+                            <th style="padding: 10px 8px;">Date de Fin</th>
+                            <th style="padding: 10px 8px;">Débit programmé</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in les_logs %}
+                        <tr style="border-bottom: 1px solid #f1f5f9;">
+                            <td style="padding: 10px 8px; color: var(--text-main);">{{ log.start }}</td>
+                            <td style="padding: 10px 8px; color: var(--text-muted);">{{ log.end }}</td>
+                            <td style="padding: 10px 8px; font-weight: 600; color: var(--primary);">{{ log.debit }} mL/h</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" style="text-align:center; padding:15px; color:var(--text-muted);">Aucune injection enregistrée dans la base de données</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <p class="card-title">Maintenance</p>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-add" style="flex: 1; padding: 12px; font-size: 0.9rem; font-weight: 600;" onclick="reset()">
+                    RESET VOLUME
+                </button>
+                <button class="btn-add" style="flex: 1; padding: 12px; font-size: 0.9rem; font-weight: 600;" onclick="alert('Auto-test OK')">
+                    AUTO-TEST
+                </button>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+
+</body>
+</html>

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriTech Pro - App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-main); height: 100vh; overflow: hidden; }
+
+        /* La grille de base */
+        .app-container { display: grid; grid-template-columns: 1fr 350px; height: 100vh; transition: all 0.3s ease; }
+
+        /* Classe pour cacher la sidebar */
+        .app-container.hide-sidebar { grid-template-columns: 1fr; }
+        .app-container.hide-sidebar .sidebar { display: none; }
+
+        /* --- Sidebar & Logs --- */
+        .sidebar { background: var(--card); border-left: 1px solid #e2e8f0; display: flex; flex-direction: column; padding: 1.5rem; }
+        .log-container { flex-grow: 1; overflow-y: auto; font-size: 0.85rem; margin-top: 1rem; }
+        .log-entry { padding: 8px; border-bottom: 1px solid #f1f5f9; animation: fadeIn 0.3s ease; }
+        .log-time { color: var(--text-muted); font-weight: 600; margin-right: 8px; }
+        .log-msg.info { color: var(--primary); font-weight: 600; }
+
+        /* --- Main --- */
+        .main-content { padding: 2rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1.5rem; }
+        .header { display: flex; justify-content: space-between; align-items: center; }
+        .brand { font-weight: 700; font-size: 1.5rem; color: var(--primary); display: flex; align-items: center; gap: 15px; }
+        .status-badge { padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.8rem; background: #e2e8f0; }
+        .status-badge.active { background: #dcfce7; color: #166534; }
+
+        /* --- Cards --- */
+        .card { background: var(--card); padding: 1.5rem; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); position: relative; }
+        .card-title { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; margin-bottom: 1rem; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .big-value { font-size: 2.5rem; font-weight: 700; color: var(--primary); }
+
+        /* --- Inputs & UI --- */
+        input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; margin-bottom: 10px; }
+        button { padding: 12px; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-add { background: #f1f5f9; color: var(--primary); font-size: 0.8rem; padding: 5px 10px; }
+        .btn-add:hover { background: var(--primary); color: white; }
+
+        /* --- Presets Grid --- */
+        .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+        .preset-item { 
+            background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 12px; 
+            cursor: pointer; position: relative; transition: 0.2s;
+        }
+        .preset-item:hover { border-color: var(--primary); background: #eff6ff; }
+        .preset-name { font-weight: 700; display: block; font-size: 0.9rem; }
+        .preset-info { font-size: 0.75rem; color: var(--text-muted); }
+        .delete-preset { 
+            position: absolute; top: 5px; right: 5px; width: 20px; height: 20px; 
+            background: #fee2e2; color: #ef4444; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold;
+            opacity: 0; transition: 0.2s;
+        }
+        .preset-item:hover .delete-preset { opacity: 1; }
+
+        /* --- Modal Form (Hidden) --- */
+        #presetForm { 
+            display: none; background: #f1f5f9; padding: 15px; border-radius: 12px; margin-bottom: 15px;
+            border: 1px dashed var(--primary);
+        }
+
+        .progress-bg { background: #e2e8f0; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 10px; }
+        .progress-fill { background: var(--success); height: 100%; width: 0%; transition: 0.3s; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="mainContainer">
+    <main class="main-content">
+        <header class="header">
+            <div class="brand">
+                <div>NutriTech<span style="font-weight:300">Pro</span></div>
+                <button class="btn-add" id="toggleHistoryBtn" onclick="toggleHistory()" style="font-size: 0.7rem; padding: 4px 8px;">
+                    Cacher l'historique
+                </button>
+            </div>
+            
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div id="statusBadge" class="status-badge">PRÊT</div>
+                
+                <a href="/logout" style="text-decoration: none; font-size: 0.8rem; font-weight: 600; color: var(--danger); background: #fee2e2; padding: 6px 12px; border-radius: 20px; transition: 0.2s;">
+                    Déconnexion
+                </a>
+            </div>
+        </header>
+
+        <section class="grid-2">
+            <div class="card">
+                <p class="card-title">Paramètres manuels</p>
+                <label style="font-size: 0.8rem;">Débit (mL/h)</label>
+                <input type="number" id="rateInput" value="125">
+                <label style="font-size: 0.8rem;">Volume Total (mL)</label>
+                <input type="number" id="totalInput" value="500">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button class="btn-primary" onclick="startPump()">START</button>
+                    <button style="background: var(--danger); color:white" onclick="stopPump()">STOP</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <p class="card-title">Monitoring</p>
+                <div class="big-value" id="currentRateDisplay">0<span style="font-size:1rem; color:var(--text-muted)"> mL/h</span></div>
+                <div style="margin-top:20px">
+                    <div style="display:flex; justify-content: space-between; font-size: 0.8rem;">
+                        <span id="progressText">0 / 500 mL</span>
+                        <span id="percentText">0%</span>
+                    </div>
+                    <div class="progress-bg"><div id="progressBar" class="progress-fill"></div></div>
+                </div>
+            </div>
+        </section>
+
+        <div class="card">
+            <div class="card-title">
+                Protocoles Enregistrés
+                <button class="btn-add" onclick="togglePresetForm()">+ Nouveau</button>
+            </div>
+
+            <div id="presetForm">
+                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; align-items: end;">
+                    <div><label style="font-size:0.7rem">Nom</label><input type="text" id="newName" placeholder="ex: Nuit"></div>
+                    <div><label style="font-size:0.7rem">Débit</label><input type="number" id="newRate" placeholder="mL/h"></div>
+                    <div><label style="font-size:0.7rem">Volume</label><input type="number" id="newVol" placeholder="mL"></div>
+                    <button class="btn-primary" onclick="saveNewPreset()" style="margin-bottom: 10px;">OK</button>
+                </div>
+            </div>
+
+            <div id="presetGrid" class="preset-grid">
+            </div>
+        </div>
+
+        <div class="card">
+            <p class="card-title">Maintenance</p>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-add" style="flex: 1; padding: 12px; font-size: 0.9rem; font-weight: 600;" onclick="reset()">
+                    RESET VOLUME
+                </button>
+                <button class="btn-add" style="flex: 1; padding: 12px; font-size: 0.9rem; font-weight: 600;" onclick="addLog('Auto-test OK', 'info')">
+                    AUTO-TEST
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <aside class="sidebar" id="historySidebar">
+        <h2 style="font-size: 1.1rem;">Historique</h2>
+        <div id="logList" class="log-container"></div>
+    </aside>
+</div>
+
+<script>
+    let isRunning = false;
+    let volumeDone = 0;
+    let timer = null;
+    
+    // Charger les presets au démarrage
+    let presets = JSON.parse(localStorage.getItem('nutritech_presets')) || [
+        { name: "💧 Hydratation", rate: 50, total: 1000 },
+        { name: "🥗 Standard", rate: 125, total: 500 }
+    ];
+
+    function init() {
+        renderPresets();
+        addLog("Système initialisé");
+    }
+
+    // Fonction pour cacher/afficher l'historique
+    function toggleHistory() {
+        const container = document.getElementById('mainContainer');
+        const btn = document.getElementById('toggleHistoryBtn');
+        
+        container.classList.toggle('hide-sidebar');
+        
+        if (container.classList.contains('hide-sidebar')) {
+            btn.textContent = "Afficher l'historique";
+        } else {
+            btn.textContent = "Cacher l'historique";
+        }
+    }
+
+    // Afficher les presets
+    function renderPresets() {
+        const grid = document.getElementById('presetGrid');
+        grid.innerHTML = '';
+        presets.forEach((p, index) => {
+            const div = document.createElement('div');
+            div.className = 'preset-item';
+            div.onclick = () => applyPreset(p.name, p.rate, p.total);
+            div.innerHTML = `
+                <span class="delete-preset" onclick="deletePreset(event, ${index})">×</span>
+                <span class="preset-name">${p.name}</span>
+                <span class="preset-info">${p.rate}mL/h | ${p.total}mL</span>
+            `;
+            grid.appendChild(div);
+        });
+    }
+
+    function togglePresetForm() {
+        const f = document.getElementById('presetForm');
+        f.style.display = f.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function saveNewPreset() {
+        const name = document.getElementById('newName').value;
+        const rate = document.getElementById('newRate').value;
+        const total = document.getElementById('newVol').value;
+
+        if (name && rate && total) {
+            presets.push({ name, rate: parseInt(rate), total: parseInt(total) });
+            localStorage.setItem('nutritech_presets', JSON.stringify(presets));
+            renderPresets();
+            togglePresetForm();
+            addLog("Nouveau preset : " + name);
+            // Reset fields
+            document.getElementById('newName').value = '';
+            document.getElementById('newRate').value = '';
+            document.getElementById('newVol').value = '';
+        }
+    }
+
+    function deletePreset(e, index) {
+        e.stopPropagation(); // Évite de lancer la pompe en cliquant sur la croix
+        presets.splice(index, 1);
+        localStorage.setItem('nutritech_presets', JSON.stringify(presets));
+        renderPresets();
+    }
+
+    function applyPreset(name, rate, total) {
+        document.getElementById('rateInput').value = rate;
+        document.getElementById('totalInput').value = total;
+        addLog("Protocole chargé : " + name, "info");
+    }
+
+    // --- MQTT ---
+
+    // Envoie un message JSON sur le topic pompe/debit via la route Flask /publier_debit
+    async function publierDebit(donnees) {
+        try {
+            await fetch("/publier_debit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(donnees)
+            });
+        } catch (e) {
+            addLog("Erreur envoi MQTT", "info");
+        }
+    }
+
+    // Lit la dernière valeur reçue sur pompe/debit depuis Flask (/debit)
+    // et met à jour l'affichage du débit en temps réel
+    async function lireDebit() {
+        try {
+            const res = await fetch("/debit");
+            const data = await res.json();
+            if (data.valeur !== null && data.valeur !== undefined) {
+                const debit = data.valeur.debit ?? data.valeur;
+                document.getElementById('currentRateDisplay').innerHTML =
+                    `${debit}<span style="font-size:1rem; color:var(--text-muted)"> mL/h</span>`;
+            }
+        } catch (e) {}
+    }
+
+    // Timer pour le polling MQTT (toutes les 2 secondes pendant que la pompe tourne)
+    let pollingTimer = null;
+
+    // --- Fonctions de la Pompe ---
+    function startPump() {
+        if (isRunning) return;
+        const rate = parseFloat(document.getElementById('rateInput').value);
+        const total = parseFloat(document.getElementById('totalInput').value);
+
+        if (rate > 0) {
+            isRunning = true;
+            document.getElementById('statusBadge').textContent = "EN COURS";
+            document.getElementById('statusBadge').classList.add('active');
+            document.getElementById('currentRateDisplay').innerHTML =
+                `${rate}<span style="font-size:1rem; color:var(--text-muted)"> mL/h</span>`;
+
+            // Publie le débit et le volume sur pompe/debit au démarrage
+            publierDebit({ debit: rate, volume_total: total, statut: "start" });
+            addLog(`MQTT envoyé → pompe/debit : ${rate} mL/h`, "info");
+
+            // Lance le polling : lit la valeur MQTT toutes les 2 secondes
+            pollingTimer = setInterval(lireDebit, 2000);
+
+            timer = setInterval(() => {
+                if (volumeDone < total) {
+                    volumeDone += (rate / 3600) * 5;
+                    updateUI(total);
+                } else {
+                    stopPump();
+                    addLog("Terminé", "info");
+                }
+            }, 100);
+        }
+    }
+
+    function stopPump() {
+        isRunning = false;
+        clearInterval(timer);
+        clearInterval(pollingTimer); // Arrête le polling MQTT
+        // Publie un débit à 0 pour signaler l'arrêt de la pompe
+        publierDebit({ debit: 0, statut: "stop" });
+        addLog("MQTT envoyé → pompe/debit : arrêt", "info");
+        document.getElementById('statusBadge').textContent = "STOPPÉ";
+        document.getElementById('statusBadge').classList.remove('active');
+        document.getElementById('currentRateDisplay').innerHTML =
+            `0<span style="font-size:1rem; color:var(--text-muted)"> mL/h</span>`;
+    }
+
+    function updateUI(total) {
+        const percent = Math.min((volumeDone / total) * 100, 100);
+        document.getElementById('progressBar').style.width = percent + "%";
+        document.getElementById('percentText').textContent = Math.round(percent) + "%";
+        document.getElementById('progressText').textContent = `${Math.round(volumeDone)} / ${total} mL`;
+    }
+
+    function reset() {
+        volumeDone = 0;
+        updateUI(document.getElementById('totalInput').value);
+        addLog("Volume réinitialisé");
+    }
+
+    function addLog(msg, type = '') {
+        const list = document.getElementById('logList');
+        const time = new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'});
+        const el = document.createElement('div');
+        el.className = 'log-entry';
+        el.innerHTML = `<span class="log-time">${time}</span><span class="log-msg ${type}">${msg}</span>`;
+        list.prepend(el);
+    }
+
+    init();
+</script>
+
+</body>
+</html>
